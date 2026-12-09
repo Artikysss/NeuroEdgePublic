@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroEdge</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: #09080f;
+      color: #f3f2f8;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      max-height: 920px;
+      background: #0f0d17;
+      border-left: 1px solid #1f1c2e;
+      border-right: 1px solid #1f1c2e;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 14px 16px 14px;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease;
+    }
+    .pill-btn:active {
+      opacity: 0.75;
+    }
+    .btn-add {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #10b981;
+    }
+    .btn-test {
+      background: rgba(139, 92, 246, 0.12);
+      border-color: rgba(139, 92, 246, 0.35);
+      color: #a78bfa;
+    }
+    .btn-test.active {
+      background: rgba(139, 92, 246, 0.28);
+      border-color: #a78bfa;
+      color: #ede9fe;
+    }
+    .icon-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #171524;
+      border: 1px solid #262238;
+      color: #c4c0d8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-circle.active {
+      border-color: #10b981;
+      color: #10b981;
+    }
+    .imu-strip {
+      display: none;
+      background: #161422;
+      border: 1px solid #252136;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #a8a3be;
+      justify-content: space-between;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .imu-strip.visible {
+      display: flex;
+    }
+    .cards-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .cards-area::-webkit-scrollbar {
+      display: none;
+    }
+    .empty-state {
+      flex: 1;
+      border: 1px dashed #262238;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #7c7794;
+      gap: 8px;
+    }
+    .empty-state strong {
+      color: #d4d0e5;
+      font-size: 15px;
+    }
+    .empty-state span {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .sensor-card {
+      height: 172px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #181624 0%, #13111d 100%);
+      border: 1px solid #232033;
+      border-radius: 18px;
+      display: flex;
+      align-items: stretch;
+      position: relative;
+      overflow: hidden;
+    }
+    .canvas-zone {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      position: relative;
+    }
+    .canvas-zone canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .card-header {
+      position: absolute;
+      top: 12px;
+      left: 44px;
+      right: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .diamond {
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #f4f3f8;
+      text-transform: uppercase;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-btn {
+      position: absolute;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: #201d2e;
+      border: 1px solid #2c283d;
+      color: #8f8aa6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+    }
+    .card-btn:hover {
+      background: #29253b;
+    }
+    .btn-close {
+      top: 10px;
+    }
+    .btn-scale {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .level-track {
+      width: 18px;
+      margin: 10px 10px 10px 0;
+      background: #1d1a29;
+      border-radius: 999px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .level-fill {
+      width: 100%;
+      height: 6%;
+      border-radius: 999px;
+      position: relative;
+      transition: height 0.06s linear;
+      min-height: 6px;
+    }
+    .level-cap {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .bottom-nav {
+      height: 60px;
+      flex-shrink: 0;
+      background: #161422;
+      border: 1px solid #262238;
+      border-radius: 999px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 4px;
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: #8b86a3;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+    }
+    .nav-item.active {
+      background: radial-gradient(circle at 50% 15%, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #10b981;
+    }
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-badge {
+      position: absolute;
+      top: -4px;
+      right: -10px;
+      background: #10b981;
+      color: #07130d;
+      font-size: 9px;
+      font-weight: 800;
+      min-width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="top-bar">
+      <div class="top-left">
+        <button id="addSensorBtn" class="pill-btn btn-add">+ Датчик (0)</button>
+        <button id="testBtn" class="pill-btn btn-test">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Тест
+        </button>
+      </div>
+      <div class="top-right">
+        <button id="envToggleBtn" class="icon-circle active" title="Обвідна піків">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path>
+          </svg>
+        </button>
+        <button id="imuToggleBtn" class="icon-circle" title="Дані IMU">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="imuStrip" class="imu-strip">
+      <span id="accText">ACC: 0, 0, 0 mg</span>
+      <span id="gyrText">GYR: 0.0, 0.0, 0.0 dps</span>
+    </div>
+
+    <div id="cardsArea" class="cards-area">
+      <div id="emptyState" class="empty-state">
+        <strong>Немає підключених датчиків</strong>
+        <span>Натисни «+ Датчик», щоб підключити NeuroEdge по Bluetooth, або «Тест» для перевірки графіків</span>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>План</span>
+      </button>
+      <button class="nav-item active" type="button">
+        <div class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span id="navBadge" class="nav-badge">0</span>
+        </div>
+        <span>Датчики</span>
+      </button>
+      <button class="nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Профіль</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+    const CHAR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+
+    const PRESETS = [
+      { name: 'ЧЕРВОНИЙ', color: '#ff3b30', cap: '#ff8a80', glow: 'rgba(255, 59, 48, 0.65)' },
+      { name: 'ЗЕЛЕНИЙ', color: '#00e676', cap: '#86efac', glow: 'rgba(0, 230, 118, 0.65)' },
+      { name: 'ЖОВТИЙ', color: '#ffcc00', cap: '#fde047', glow: 'rgba(255, 204, 0, 0.65)' }
+    ];
+
+    const addSensorBtn = document.getElementById('addSensorBtn');
+    const testBtn = document.getElementById('testBtn');
+    const envToggleBtn = document.getElementById('envToggleBtn');
+    const imuToggleBtn = document.getElementById('imuToggleBtn');
+    const imuStrip = document.getElementById('imuStrip');
+    const accText = document.getElementById('accText');
+    const gyrText = document.getElementById('gyrText');
+    const cardsArea = document.getElementById('cardsArea');
+    const emptyState = document.getElementById('emptyState');
+    const navBadge = document.getElementById('navBadge');
+
+    let sensors = [];
+    let showEnvelope = true;
+    let testInterval = null;
+    let lastImuUi = 0;
+
+    envToggleBtn.addEventListener('click', () => {
+      showEnvelope = !showEnvelope;
+      envToggleBtn.classList.toggle('active', showEnvelope);
+    });
+
+    imuToggleBtn.addEventListener('click', () => {
+      const visible = imuStrip.classList.toggle('visible');
+      imuToggleBtn.classList.toggle('active', visible);
+    });
+
+    function updateCounters() {
+      const count = sensors.length;
+      addSensorBtn.textContent = `+ Датчик (${count})`;
+      navBadge.textContent = count;
+      emptyState.style.display = count === 0 ? 'flex' : 'none';
+    }
+
+    function createSensorCard(preset, device, isSimulated) {
+      const bufferLen = 420;
+      const sensor = {
+        id: Date.now() + Math.random(),
+        preset,
+        device,
+        isSimulated,
+        dcOffset: 2048,
+        wave: new Array(bufferLen).fill(0),
+        env: new Array(bufferLen).fill(0),
+        envState: 0,
+        maxScale: 1000,
+        canvas: null,
+        ctx: null,
+        levelFill: null
+      };
+
+      const card = document.createElement('div');
+      card.className = 'sensor-card';
+
+      const canvasZone = document.createElement('div');
+      canvasZone.className = 'canvas-zone';
+
+      const canvas = document.createElement('canvas');
+      canvasZone.appendChild(canvas);
+
+      const header = document.createElement('div');
+      header.className = 'card-header';
+      header.innerHTML = `
+        <div class="card-title-wrap">
+          <span class="diamond" style="background:${preset.color}; box-shadow:0 0 8px ${preset.glow};"></span>
+          <span class="card-title">${preset.name}</span>
+        </div>
+        <span class="status-dot" style="background:${preset.color}; box-shadow:0 0 10px ${preset.glow};"></span>
+      `;
+      canvasZone.appendChild(header);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'card-btn btn-close';
+      closeBtn.type = 'button';
+      closeBtn.innerHTML = '&#10005;';
+      closeBtn.addEventListener('click', () => removeSensor(sensor.id));
+      canvasZone.appendChild(closeBtn);
+
+      const scaleBtn = document.createElement('button');
+      scaleBtn.className = 'card-btn btn-scale';
+      scaleBtn.type = 'button';
+      scaleBtn.style.color = preset.color;
+      scaleBtn.innerHTML = `
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
+      `;
+      scaleBtn.addEventListener('click', () => {
+        if (sensor.maxScale === 1000) sensor.maxScale = 500;
+        else if (sensor.maxScale === 500) sensor.maxScale = 2000;
+        else sensor.maxScale = 1000;
+      });
+      canvasZone.appendChild(scaleBtn);
+
+      const levelTrack = document.createElement('div');
+      levelTrack.className = 'level-track';
+      const levelFill = document.createElement('div');
+      levelFill.className = 'level-fill';
+      levelFill.style.background = preset.color;
+      const levelCap = document.createElement('div');
+      levelCap.className = 'level-cap';
+      levelCap.style.background = preset.cap;
+      levelFill.appendChild(levelCap);
+      levelTrack.appendChild(levelFill);
+
+      card.appendChild(canvasZone);
+      card.appendChild(levelTrack);
+      cardsArea.appendChild(card);
+
+      sensor.el = card;
+      sensor.canvas = canvas;
+      sensor.ctx = canvas.getContext('2d');
+      sensor.levelFill = levelFill;
+
+      sensors.push(sensor);
+      updateCounters();
+      return sensor;
+    }
+
+    function removeSensor(id) {
+      const idx = sensors.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const sensor = sensors[idx];
+      if (sensor.device && sensor.device.gatt && sensor.device.gatt.connected) {
+        sensor.device.gatt.disconnect();
+      }
+      sensor.el.remove();
+      sensors.splice(idx, 1);
+      if (sensors.length === 0 && testInterval) {
+        stopSimulation();
+      }
+      updateCounters();
+    }
+
+    function pushSample(sensor, centeredValue) {
+      sensor.wave.push(centeredValue);
+      sensor.wave.shift();
+
+      const absVal = Math.abs(centeredValue);
+      if (absVal > sensor.envState) {
+        sensor.envState = sensor.envState * 0.45 + absVal * 0.55;
+      } else {
+        sensor.envState = sensor.envState * 0.965;
+      }
+      const cleanEnv = sensor.envState < 8 ? 0 : sensor.envState;
+      sensor.env.push(cleanEnv);
+      sensor.env.shift();
+
+      const pct = Math.min(100, Math.max(5, (cleanEnv / sensor.maxScale) * 100));
+      sensor.levelFill.style.height = pct.toFixed(1) + '%';
+    }
+
+    function renderAll() {
+      for (const s of sensors) {
+        const rect = s.canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.round(rect.width * dpr);
+        const h = Math.round(rect.height * dpr);
+        if (s.canvas.width !== w || s.canvas.height !== h) {
+          s.canvas.width = w;
+          s.canvas.height = h;
+        }
+
+        const ctx = s.ctx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const cw = rect.width;
+        const ch = rect.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const leftPad = 40;
+        const rightPad = 42;
+        const topPad = 24;
+        const bottomPad = 18;
+        const plotW = cw - leftPad - rightPad;
+        const plotH = ch - topPad - bottomPad;
+        const midY = topPad + plotH / 2;
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        const vSteps = 6;
+        for (let i = 0; i <= vSteps; i++) {
+          const gx = leftPad + (plotW / vSteps) * i;
+          ctx.beginPath();
+          ctx.moveTo(gx, topPad);
+          ctx.lineTo(gx, topPad + plotH);
+          ctx.stroke();
+        }
+
+        const levels = [1, 0.5, 0, -0.5, -1];
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillStyle = '#6c6782';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (const lvl of levels) {
+          const gy = midY - lvl * (plotH / 2);
+          ctx.strokeStyle = lvl === 0 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.04)';
+          ctx.beginPath();
+          ctx.moveTo(leftPad, gy);
+          ctx.lineTo(leftPad + plotW, gy);
+          ctx.stroke();
+
+          const labelVal = Math.round(lvl * s.maxScale);
+          ctx.fillText(labelVal.toString(), leftPad - 6, gy);
+        }
+
+        const len = s.wave.length;
+        const stepX = plotW / (len - 1);
+
+        ctx.strokeStyle = s.preset.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < len; i++) {
+          const x = leftPad + i * stepX;
+          const clamped = Math.max(-s.maxScale, Math.min(s.maxScale, s.wave[i]));
+          const y = midY - (clamped / s.maxScale) * (plotH / 2);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        if (showEnvelope) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          for (let i = 0; i < len; i++) {
+            const x = leftPad + i * stepX;
+            const clampedEnv = Math.min(s.maxScale, s.env[i]);
+            const y = midY - (clampedEnv / s.maxScale) * (plotH / 2);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+      requestAnimationFrame(renderAll);
+    }
+    requestAnimationFrame(renderAll);
+
+    function startSimulation() {
+      stopSimulation();
+      while (sensors.length > 0) {
+        removeSensor(sensors[0].id);
+      }
+      testBtn.classList.add('active');
+      const simSensors = PRESETS.map(p => createSensorCard(p, null, true));
+      let phase = 0;
+      testInterval = setInterval(() => {
+        phase += 0.06;
+        simSensors.forEach((s, idx) => {
+          const offsetPhase = phase - idx * 1.9;
+          const burst = Math.pow(Math.max(0, Math.sin(offsetPhase)), 6);
+          const amp = (780 - idx * 140) * burst + 18;
+          for (let k = 0; k < 12; k++) {
+            const noise = (Math.random() * 2 - 1) * amp;
+            pushSample(s, noise);
+          }
+        });
+      }, 25);
+    }
+
+    function stopSimulation() {
+      if (testInterval) {
+        clearInterval(testInterval);
+        testInterval = null;
+      }
+      testBtn.classList.remove('active');
+      const simIds = sensors.filter(s => s.isSimulated).map(s => s.id);
+      simIds.forEach(id => removeSensor(id));
+    }
+
+    testBtn.addEventListener('click', () => {
+      if (testInterval) {
+        stopSimulation();
+      } else {
+        startSimulation();
+      }
+    });
+
+    addSensorBtn.addEventListener('click', async () => {
+      if (testInterval) {
+        stopSimulation();
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'NeuroEdge' }],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        const preset = PRESETS[sensors.length % PRESETS.length];
+        const sensor = createSensorCard(preset, device, false);
+
+        device.addEventListener('gattserverdisconnected', () => {
+          removeSensor(sensor.id);
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        const characteristic = await service.getCharacteristic(CHAR_UUID);
+
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', (event) => {
+          const view = event.target.value;
+          if (view.byteLength < 52) return;
+
+          for (let i = 0; i < 20; i++) {
+            const raw = view.getUint16(i * 2, true);
+            sensor.dcOffset = sensor.dcOffset * 0.992 + raw * 0.008;
+            const ac = raw - sensor.dcOffset;
+            pushSample(sensor, ac);
+          }
+
+          const now = performance.now();
+          if (now - lastImuUi >= 150) {
+            lastImuUi = now;
+            const ax = view.getInt16(40, true);
+            const ay = view.getInt16(42, true);
+            const az = view.getInt16(44, true);
+            const gx = (view.getInt16(46, true) / 10).toFixed(1);
+            const gy = (view.getInt16(48, true) / 10).toFixed(1);
+            const gz = (view.getInt16(50, true) / 10).toFixed(1);
+            accText.textContent = `ACC: ${ax}, ${ay}, ${az} mg`;
+            gyrText.textContent = `GYR: ${gx}, ${gy}, ${gz} dps`;
+          }
+        });
+      } catch (err) {
+      }
+    });
+  </script>
+</body>
+</html>
